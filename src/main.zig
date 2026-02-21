@@ -2,11 +2,11 @@ const std = @import("std");
 const zli = @import("zli");
 
 const Input = struct {
-    a: u8,
+    a: bool,
     b: []const u8 = "yes",
 
     pub fn format(self: Input, w: *std.Io.Writer) !void {
-        try w.print("a is {d}\n", .{self.a});
+        try w.print("a is {any}\n", .{self.a});
         try w.print("b is {s}\n", .{self.b});
     }
 };

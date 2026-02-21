@@ -36,6 +36,13 @@ pub fn strToT(comptime T: type, val: []const u8) !T {
             if (std.ascii.eqlIgnoreCase("false", val)) {
                 return false;
             }
+            const digit = try std.fmt.parseInt(u2, val, 10);
+            if (digit == 0) {
+                return false;
+            } else if (digit == 1) {
+                return true;
+            }
+            return error.InvalidBool;
         },
         .null, .void => return val.len == 0,
         else => unreachable,
