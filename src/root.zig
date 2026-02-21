@@ -1,0 +1,65 @@
+const std = @import("std");
+const parse = @import("parse.zig");
+const assert = std.debug.assert;
+const map = @import("map.zig");
+const Allocator = std.mem.Allocator;
+
+// parse based on struct order
+pub fn parseOrdered(comptime T: type, args: [][*:0]u8) !T {
+    const info = @typeInfo(T);
+    assert(info == .@"struct");
+
+    if (args.len < 2) {
+        return error.NoArgs;
+    }
+
+    var target: T = undefined;
+    inline for (info.@"struct".fields, 1..) |field, idx| {
+        const fallback = field.defaultValue();
+        const field_value = blk: {
+            if (idx >= args.len) {
+                if (fallback) break :blk fallback.? orelse return error.MissingField;
+            } else {
+                const arg = args[idx];
+                break :blk parse.strToT(field.type, std.mem.span(arg)) catch |e| if (fallback) fallback.? else return e;
+            }
+        };
+        @field(target, field.name) = field_value;
+    }
+    return target;
+}
+
+// parse based on struct field name
+pub fn parseNamed(comptime T: type, alloc: Allocator, args: [][*:0]u8) !T {
+    const info = @typeInfo(T);
+    assert(info == .@"struct");
+
+    if (args.len < 2) {
+        return error.NoArgs;
+    }
+
+    var table = try map.argsToMap(alloc, args);
+    defer table.deinit();
+
+    var target: T = undefined;
+    inline for (info.@"struct".fields) |field| {
+        const fallback = field.defaultValue();
+        const field_value = blk: {
+            if (table.get(field.name)) |arg| {
+                break :blk parse.strToT(field.type, arg) catch {
+                    if (fallback) |f| {
+                        break :blk f;
+                    }
+                    return error.MissingField;
+                };
+            } else {
+                if (fallback) |f| {
+                    break :blk f;
+                }
+                return error.MissingField;
+            }
+        };
+        @field(target, field.name) = field_value;
+    }
+    return target;
+}
