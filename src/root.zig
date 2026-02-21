@@ -15,13 +15,20 @@ pub fn parseOrdered(comptime T: type, args: [][*:0]u8) !T {
 
     var target: T = undefined;
     inline for (info.@"struct".fields, 1..) |field, idx| {
-        const fallback = field.defaultValue();
         const field_value = blk: {
             if (idx >= args.len) {
-                if (fallback) break :blk fallback.? orelse return error.MissingField;
+                if (field.defaultValue()) |fallback| {
+                    break :blk fallback;
+                }
+                return error.MissingField;
             } else {
                 const arg = args[idx];
-                break :blk parse.strToT(field.type, std.mem.span(arg)) catch |e| if (fallback) fallback.? else return e;
+                break :blk parse.strToT(field.type, std.mem.span(arg)) catch {
+                    if (field.defaultValue()) |fallback| {
+                        break :blk fallback;
+                    }
+                    return error.MissingField;
+                };
             }
         };
         @field(target, field.name) = field_value;
@@ -43,20 +50,13 @@ pub fn parseNamed(comptime T: type, alloc: Allocator, args: [][*:0]u8) !T {
 
     var target: T = undefined;
     inline for (info.@"struct".fields) |field| {
-        const fallback = field.defaultValue();
         const field_value = blk: {
             if (table.get(field.name)) |arg| {
                 break :blk parse.strToT(field.type, arg) catch {
-                    if (fallback) |f| {
-                        break :blk f;
-                    }
-                    return error.MissingField;
+                    if (field.defaultValue()) |fallback| break :blk fallback orelse return error.MissingField;
                 };
             } else {
-                if (fallback) |f| {
-                    break :blk f;
-                }
-                return error.MissingField;
+                if (field.defaultValue()) |fallback| break :blk fallback orelse return error.MissingField;
             }
         };
         @field(target, field.name) = field_value;
