@@ -18,7 +18,13 @@ pub fn argsToMap(alloc: Allocator, args: [][*:0]u8) !std.StringHashMap([]const u
 
         if (key.len == 0 or value.len == 0) return error.InvalidArgs;
 
-        key = if (key[0] == '-') key[1..] else key; // strip - prefix
+        var hyphens: usize = 0;
+        while (key[0] == '-') : (hyphens += 1) {
+            if (key.len < 2) return error.InvalidKey;
+            if (hyphens > 1) return error.InvalidHyphens;
+            key = key[1..];
+        }
+        std.log.info("KEY OF {s}", .{key});
 
         try map.put(key, value);
     }

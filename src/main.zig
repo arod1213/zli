@@ -2,7 +2,7 @@ const std = @import("std");
 const zli = @import("zli");
 
 const Input = struct {
-    a: bool,
+    a: u8,
     b: []const u8 = "yes",
 
     pub fn format(self: Input, w: *std.Io.Writer) !void {
@@ -13,8 +13,8 @@ const Input = struct {
 
 pub fn main() !void {
     const args = std.os.argv;
-    const input = try zli.parseOrdered(Input, args);
-    // const alloc = std.heap.page_allocator;
-    // const input = try zli.parseNamed(Input, alloc, args);
+    // const input = try zli.parseOrdered(Input, args);
+    const alloc = std.heap.page_allocator;
+    const input = try zli.parseNamed(Input, alloc, args);
     std.log.info("{f}", .{input});
 }

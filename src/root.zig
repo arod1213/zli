@@ -53,10 +53,16 @@ pub fn parseNamed(comptime T: type, alloc: Allocator, args: [][*:0]u8) !T {
         const field_value = blk: {
             if (table.get(field.name)) |arg| {
                 break :blk parse.strToT(field.type, arg) catch {
-                    if (field.defaultValue()) |fallback| break :blk fallback orelse return error.MissingField;
+                    if (field.defaultValue()) |fallback| {
+                        break :blk fallback;
+                    }
+                    return error.MissingField;
                 };
             } else {
-                if (field.defaultValue()) |fallback| break :blk fallback orelse return error.MissingField;
+                if (field.defaultValue()) |fallback| {
+                    break :blk fallback;
+                }
+                return error.MissingField;
             }
         };
         @field(target, field.name) = field_value;
