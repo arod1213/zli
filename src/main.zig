@@ -13,7 +13,7 @@ const Input = struct {
 
 pub fn main() !void {
     const args = std.os.argv;
-    // const input = try zli.parseOrdered(Input, args);
+    // const input = try zli.parseOrdered(Input, args, .start);
     const alloc = std.heap.page_allocator;
     const input = try zli.parseNamed(Input, alloc, args);
     std.log.info("{f}", .{input});

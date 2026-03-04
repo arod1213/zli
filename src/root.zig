@@ -5,16 +5,18 @@ const map = @import("map.zig");
 const Allocator = std.mem.Allocator;
 
 // parse based on struct order
-pub fn parseOrdered(comptime T: type, args: [][*:0]u8) !T {
+pub const ArgPosition = enum { head, offset };
+pub fn parseOrdered(comptime T: type, args: [][*:0]u8, position: ArgPosition) !T {
     const info = @typeInfo(T);
     assert(info == .@"struct");
 
-    if (args.len < 2) {
+    if (args.len < 2 and position == .head) {
         return error.NoArgs;
     }
 
+    const start_idx = if (position == .head) 1 else 0;
     var target: T = undefined;
-    inline for (info.@"struct".fields, 1..) |field, idx| {
+    inline for (info.@"struct".fields, start_idx..) |field, idx| {
         const field_value = blk: {
             if (idx >= args.len) {
                 if (field.defaultValue()) |fallback| {
