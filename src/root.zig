@@ -6,7 +6,7 @@ const Allocator = std.mem.Allocator;
 
 // parse based on struct order
 pub const ArgPosition = enum { head, offset };
-pub fn parseOrdered(comptime T: type, args: [][*:0]u8, position: ArgPosition) !T {
+pub fn parseOrdered(comptime T: type, args: [][*:0]u8, comptime position: ArgPosition) !T {
     const info = @typeInfo(T);
     assert(info == .@"struct");
 
