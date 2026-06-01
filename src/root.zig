@@ -6,7 +6,7 @@ const Allocator = std.mem.Allocator;
 
 // parse based on struct order
 pub const ArgPosition = enum { head, offset };
-pub fn parseOrdered(comptime T: type, args: [][*:0]u8, comptime position: ArgPosition) !T {
+pub fn parseOrdered(comptime T: type, args: []const [:0]const u8, comptime position: ArgPosition) !T {
     const info = @typeInfo(T);
     assert(info == .@"struct");
 
@@ -25,7 +25,7 @@ pub fn parseOrdered(comptime T: type, args: [][*:0]u8, comptime position: ArgPos
                 return error.MissingField;
             } else {
                 const arg = args[idx];
-                break :blk parse.strToT(field.type, std.mem.span(arg)) catch {
+                break :blk parse.strToT(field.type, arg) catch {
                     if (field.defaultValue()) |fallback| {
                         break :blk fallback;
                     }
@@ -39,7 +39,7 @@ pub fn parseOrdered(comptime T: type, args: [][*:0]u8, comptime position: ArgPos
 }
 
 // parse based on struct field name
-pub fn parseNamed(comptime T: type, alloc: Allocator, args: [][*:0]u8) !T {
+pub fn parseNamed(comptime T: type, alloc: Allocator, args: []const [:0]const u8) !T {
     const info = @typeInfo(T);
     assert(info == .@"struct");
 
